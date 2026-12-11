@@ -216,7 +216,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g,
   c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-const moneyFmt = new Intl.NumberFormat(undefined, { style: 'currency', currency: 'USD' });
+const moneyFmt = new Intl.NumberFormat(undefined, { style: 'currency', currency: 'SGD' });
 const money = n => moneyFmt.format(Number(n) || 0);
 
 function newId() {
