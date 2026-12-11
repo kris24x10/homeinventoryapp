@@ -1,0 +1,1020 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Home Inventory</title>
+<style>
+:root{
+  --bg:#f4f6f9; --surface:#fff; --text:#1c2230; --muted:#566074; --border:#d5dae3;
+  --primary:#1d4ed8; --primary-text:#fff; --focus:#7c3aed; --danger:#b91c1c;
+  --ok-bg:#d9f4e1; --ok-fg:#0a5422; --warn-bg:#ffe7ad; --warn-fg:#5e3b00; --warn-border:#d98e00;
+  --exp-bg:#e1e4ea; --exp-fg:#363d4b; --bar:#2f6df0; --bar-track:#e6e9ef;
+  --shadow:0 1px 3px rgba(20,30,50,.12);
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#0f131b; --surface:#1a2030; --text:#e8ecf4; --muted:#a6b0c3; --border:#333d51;
+    --primary:#7aa7ff; --primary-text:#0a1020; --focus:#c9b0ff; --danger:#ff9494;
+    --ok-bg:#133a21; --ok-fg:#93e3ae; --warn-bg:#4d3500; --warn-fg:#ffd884; --warn-border:#e0a020;
+    --exp-bg:#2c3242; --exp-fg:#c5ccdb; --bar:#7aa7ff; --bar-track:#2a3246;
+    --shadow:0 1px 3px rgba(0,0,0,.5);
+  }
+}
+*{box-sizing:border-box}
+html{font-size:100%}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.45}
+h1,h2,h3,h4{margin:0;line-height:1.25}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.sr-only{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.wrap{max-width:1100px;margin:0 auto;padding:0 16px}
+[hidden]{display:none!important}
+
+/* Header + toolbar */
+.top{background:var(--surface);border-bottom:1px solid var(--border);padding:14px 0 12px}
+.top h1{font-size:1.5rem;margin-bottom:10px}
+.search input{width:100%;padding:11px 14px;border:2px solid var(--border);border-radius:10px;background:var(--bg);font-size:1rem}
+.search input:focus{border-color:var(--primary)}
+.search-count{margin:6px 2px 0;color:var(--muted);font-size:.875rem;min-height:1.3em}
+.search-panel{margin-top:6px;border:1px solid var(--border);border-radius:10px;background:var(--surface);max-height:60vh;overflow:auto;box-shadow:var(--shadow)}
+.results{list-style:none;margin:0;padding:0}
+.results>li+li{border-top:1px solid var(--border)}
+.result{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:none;border:0;padding:10px 12px;cursor:pointer}
+.result:hover,.result[aria-expanded=true]{background:var(--bg)}
+.result .info{flex:1;min-width:0}
+.result .nm{font-weight:600}
+.result .sub{color:var(--muted);font-size:.875rem}
+.no-match{padding:18px;text-align:center;color:var(--muted)}
+.detail{padding:12px 16px 16px;background:var(--bg)}
+.detail img.full{max-width:100%;max-height:340px;border-radius:8px;border:1px solid var(--border);display:block;margin-bottom:10px}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+
+.btn{border:1px solid var(--border);background:var(--surface);padding:8px 14px;border-radius:8px;cursor:pointer;font-weight:500}
+.btn:hover{border-color:var(--primary)}
+.btn.primary{background:var(--primary);color:var(--primary-text);border-color:var(--primary)}
+.btn.danger{background:var(--danger);color:#fff;border-color:var(--danger)}
+@media (prefers-color-scheme:dark){.btn.danger{color:#1a0505}}
+.btn.small{padding:5px 10px;font-size:.875rem}
+.link{background:none;border:0;padding:0;color:var(--primary);text-decoration:underline;cursor:pointer;font-weight:600;text-align:left}
+
+main{padding-top:16px;padding-bottom:48px}
+#storageAlert{background:#fde2e2;color:#7a1010;border:1px solid #d33;padding:12px 14px;border-radius:10px;margin-bottom:14px}
+@media (prefers-color-scheme:dark){#storageAlert{background:#4a1515;color:#ffd0d0;border-color:#ff8080}}
+
+/* Warranty banner */
+.banner{background:var(--warn-bg);color:var(--warn-fg);border:2px solid var(--warn-border);border-radius:12px;padding:14px 16px;margin-bottom:16px}
+.banner h2{font-size:1.1rem;margin-bottom:8px}
+.banner ul{margin:0;padding-left:20px}
+.banner li+li{margin-top:4px}
+.banner .link{color:inherit}
+.banner-ok{margin:0 0 16px;padding:10px 14px;border-radius:10px;background:var(--ok-bg);color:var(--ok-fg)}
+
+/* Summary */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:12px}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 16px;box-shadow:var(--shadow)}
+.stat .lbl{color:var(--muted);font-size:.85rem}
+.stat .val{font-size:1.6rem;font-weight:700}
+.breakdown{list-style:none;margin:0 0 20px;padding:14px 16px;background:var(--surface);border:1px solid var(--border);border-radius:12px}
+.breakdown h2{font-size:1rem;margin-bottom:10px}
+.brow{display:grid;grid-template-columns:minmax(90px,170px) 1fr minmax(120px,auto);gap:10px;align-items:center;padding:3px 0;font-size:.9rem}
+.bar{height:12px;border-radius:6px;background:var(--bar-track);overflow:hidden}
+.bar span{display:block;height:100%;background:var(--bar);border-radius:6px}
+.brow .amt{text-align:right;font-variant-numeric:tabular-nums}
+@media (max-width:560px){.brow{grid-template-columns:1fr auto}.brow .bar{grid-column:1/-1;order:3}}
+
+/* Rooms + cards */
+.room{margin-bottom:14px}
+.room h3{font-size:1.1rem}
+.room-toggle{display:flex;width:100%;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px 14px;cursor:pointer;text-align:left;font-weight:700;font-size:1.05rem}
+.room-toggle .chev{transition:transform .15s}
+.room-toggle[aria-expanded=true] .chev{transform:rotate(90deg)}
+.room-toggle .meta{margin-left:auto;font-weight:500;color:var(--muted);font-size:.9rem;text-align:right}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:12px;margin-top:10px}
+.empty-room{color:var(--muted);padding:6px 4px}
+.card{display:flex;gap:12px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px;box-shadow:var(--shadow)}
+.card.flash{outline:3px solid var(--warn-border);outline-offset:2px}
+.thumb{flex:none;width:84px;height:84px;border-radius:8px;border:1px solid var(--border);padding:0;overflow:hidden;background:var(--bg);cursor:pointer}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.thumb.none{cursor:default;display:flex;align-items:center;justify-content:center;text-align:center;font-size:.72rem;color:var(--muted);padding:4px}
+.card-body{flex:1;min-width:0}
+.card h4{font-size:1rem;overflow-wrap:anywhere}
+.price{font-weight:700}
+.meta{margin:6px 0;font-size:.85rem;color:var(--muted)}
+.meta div{margin:1px 0;overflow-wrap:anywhere}
+.meta dt{display:inline;font-weight:600}
+.meta dd{display:inline;margin:0}
+.card .actions{display:flex;gap:6px;margin-top:8px}
+.badge{display:inline-block;padding:2px 9px;border-radius:999px;font-size:.78rem;font-weight:700;white-space:nowrap}
+.b-active{background:var(--ok-bg);color:var(--ok-fg)}
+.b-soon{background:var(--warn-bg);color:var(--warn-fg);box-shadow:inset 0 0 0 1px var(--warn-border)}
+.b-expired,.b-none{background:var(--exp-bg);color:var(--exp-fg)}
+
+/* Modal */
+.overlay{position:fixed;inset:0;background:rgba(5,10,20,.6);display:flex;align-items:flex-start;justify-content:center;padding:4vh 12px;overflow:auto;z-index:50}
+.modal{background:var(--surface);color:var(--text);border-radius:14px;width:100%;max-width:560px;padding:20px;box-shadow:0 10px 40px rgba(0,0,0,.4)}
+.modal.lightbox{max-width:min(1250px,96vw);text-align:center}
+.modal.lightbox img{max-width:100%;max-height:78vh;border-radius:8px}
+.modal h2{font-size:1.25rem;margin-bottom:14px}
+.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px;flex-wrap:wrap}
+.field{margin-bottom:12px}
+.field label{display:block;font-weight:600;margin-bottom:4px;font-size:.9rem}
+.field input,.field select,.field textarea{width:100%;padding:9px 10px;border:1px solid var(--border);border-radius:8px;background:var(--bg)}
+.field input[aria-invalid=true],.field select[aria-invalid=true]{border:2px solid var(--danger)}
+.field .hint{margin:3px 0 0;color:var(--muted);font-size:.8rem}
+.field .err{margin:3px 0 0;color:var(--danger);font-size:.85rem;font-weight:600}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:480px){.row2{grid-template-columns:1fr}}
+.preview{display:flex;gap:10px;align-items:center;margin-top:8px}
+.preview img{width:84px;height:84px;object-fit:cover;border-radius:8px;border:1px solid var(--border)}
+.room-row{display:flex;gap:8px;margin-bottom:8px}
+.room-row input{flex:1;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--bg)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:10px 18px;border-radius:10px;z-index:80;max-width:90vw}
+body.modal-open{overflow:hidden}
+
+/* Print view (hidden on screen) */
+#printView{display:none}
+@media print{
+  body>*:not(#printView){display:none!important}
+  #printView{display:block;color:#000;background:#fff;font-size:11pt}
+  body{background:#fff}
+}
+#printView h1{font-size:20pt;margin-bottom:4px}
+#printView h2{font-size:14pt;margin:18px 0 6px;border-bottom:2px solid #000;padding-bottom:3px;display:flex;justify-content:space-between}
+.p-item{display:flex;gap:12px;padding:8px 0;border-bottom:1px solid #bbb;break-inside:avoid;page-break-inside:avoid}
+.p-item img{max-width:200px;max-height:200px;border:1px solid #888}
+.p-item dl{margin:2px 0;font-size:10pt}
+.p-item dt{display:inline;font-weight:700}
+.p-item dd{display:inline;margin:0 12px 0 0}
+.p-total{margin-top:20px;font-size:13pt;font-weight:700;text-align:right}
+</style>
+</head>
+<body>
+
+<div id="app">
+  <header class="top">
+    <div class="wrap">
+      <h1>🏠 Home Inventory</h1>
+      <div class="search" role="search">
+        <label for="search" class="sr-only">Search items by name, serial number, room or notes</label>
+        <input id="search" type="search" autocomplete="off" placeholder="Search name, serial number, room, notes…  (press / to focus, Esc to clear)">
+        <p id="searchCount" class="search-count" role="status" aria-live="polite"></p>
+        <div id="searchPanel" class="search-panel" hidden></div>
+      </div>
+      <div class="toolbar">
+        <button class="btn primary" data-action="add">+ Add item</button>
+        <button class="btn" data-action="rooms">Manage rooms</button>
+        <button class="btn" data-action="csv">Export CSV</button>
+        <button class="btn" data-action="print">Print / Save as PDF</button>
+        <button class="btn" data-action="export-json">Backup (JSON)</button>
+        <button class="btn" data-action="import-json">Restore backup…</button>
+        <button class="btn" data-action="clear-sample" id="clearSampleBtn" hidden>Clear sample data</button>
+        <input type="file" id="importFile" accept="application/json,.json" hidden>
+      </div>
+    </div>
+  </header>
+  <main class="wrap">
+    <div id="storageAlert" role="alert" hidden></div>
+    <section id="alerts" aria-live="polite" aria-label="Warranty alerts"></section>
+    <section id="summary" aria-label="Totals"></section>
+    <section id="rooms" aria-label="Items by room"></section>
+  </main>
+</div>
+<div id="modalRoot"></div>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+<div id="printView" aria-hidden="true"></div>
+
+<script>
+'use strict';
+/* =====================================================================
+   1. CONSTANTS & STATE
+   ===================================================================== */
+const LS_KEY = 'homeInventory.v1';        // item metadata (no images) lives here
+const IMG_PREFIX = 'homeInventory.img.';  // only used if IndexedDB is unavailable
+const DB_NAME = 'homeInventory', STORE = 'images'; // receipt photos live in IndexedDB
+const SOON_DAYS = 60;
+const DEFAULT_ROOMS = ['Kitchen', 'Living Room', 'Bedroom', 'Bathroom', 'Garage', 'Office'];
+
+const state = {
+  items: [],            // {id,name,room,purchaseDate,price,serial,warrantyMonths,notes,sample}
+  rooms: [],            // ordered list of room names
+  collapsed: new Set(), // collapsed room names
+  images: new Map(),    // item id -> JPEG data URL
+  seeded: false,
+  idbOk: false,
+  query: '',
+  openResult: null      // id of the search result whose detail is expanded
+};
+
+/* =====================================================================
+   2. SMALL UTILITIES
+   ===================================================================== */
+const $ = id => document.getElementById(id);
+
+/** Escape user text for safe insertion into HTML (text and attribute contexts). */
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g,
+  c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+const moneyFmt = new Intl.NumberFormat(undefined, { style: 'currency', currency: 'USD' });
+const money = n => moneyFmt.format(Number(n) || 0);
+
+function newId() {
+  const r = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2);
+  return 'i' + r.replace(/[^A-Za-z0-9]/g, '');
+}
+/** Ids end up in DOM ids and storage keys, so keep only safe characters. */
+const safeId = id => (typeof id === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(id)) ? id : newId();
+
+/** Only data-URL images are ever allowed as <img src>. */
+const isImgData = s => typeof s === 'string' && /^data:image\/(jpeg|png|webp|gif);base64,/.test(s);
+
+/* =====================================================================
+   3. DATE & WARRANTY HELPERS (pure; all dates are LOCAL, never UTC)
+   ===================================================================== */
+const pad = n => String(n).padStart(2, '0');
+const toISO = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+
+/** Parse 'YYYY-MM-DD' as a local-midnight Date; null if malformed or impossible (e.g. 2026-02-30). */
+function parseISO(s) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || '');
+  if (!m) return null;
+  const y = +m[1], mo = +m[2] - 1, d = +m[3];
+  const dt = new Date(y, mo, d);
+  return (dt.getFullYear() === y && dt.getMonth() === mo && dt.getDate() === d) ? dt : null;
+}
+const startOfToday = () => { const n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate()); };
+const daysInMonth = (y, m) => new Date(y, m + 1, 0).getDate();
+const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+
+/** Add months, clamping to month end: Jan 31 + 1 month = Feb 28 (or 29), not Mar 3. */
+function addMonths(date, n) {
+  const total = date.getFullYear() * 12 + date.getMonth() + n;
+  const y = Math.floor(total / 12), m = total - y * 12;
+  return new Date(y, m, Math.min(date.getDate(), daysInMonth(y, m)));
+}
+
+/** Whole calendar days from a to b. Uses UTC math on the Y/M/D parts so DST can't cause ±1 errors. */
+function daysBetween(a, b) {
+  const ua = Date.UTC(a.getFullYear(), a.getMonth(), a.getDate());
+  const ub = Date.UTC(b.getFullYear(), b.getMonth(), b.getDate());
+  return Math.round((ub - ua) / 86400000);
+}
+
+/**
+ * Warranty derivation. status: 'none' | 'expired' | 'soon' | 'active'.
+ * daysLeft 0 (ends today) still counts as 'soon'; -1 (ended yesterday) is 'expired';
+ * 60 is 'soon' ("within 60 days"); 61 is 'active'.
+ */
+function warrantyInfo(item, today) {
+  const months = Math.floor(Number(item.warrantyMonths) || 0);
+  const start = parseISO(item.purchaseDate);
+  if (months <= 0 || !start) return { status: 'none', label: 'No warranty', end: null, daysLeft: null };
+  const end = addMonths(start, months);
+  const daysLeft = daysBetween(today, end);
+  if (daysLeft < 0) return { status: 'expired', label: 'Expired', end, daysLeft };
+  if (daysLeft <= SOON_DAYS) return { status: 'soon', label: 'Expiring soon', end, daysLeft };
+  return { status: 'active', label: 'Active', end, daysLeft };
+}
+
+const fmtDate = d => d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+function daysText(n) {
+  if (n === 0) return 'ends today';
+  if (n === 1) return '1 day left';
+  if (n > 1) return n + ' days left';
+  return n === -1 ? 'ended yesterday' : 'ended ' + (-n) + ' days ago';
+}
+const BADGE_ICON = { active: '✓', soon: '⚠', expired: '✕', none: '–' };
+function badgeHTML(w) {
+  return `<span class="badge b-${w.status}"><span aria-hidden="true">${BADGE_ICON[w.status]}</span> ${esc(w.label)}</span>`;
+}
+function warrantyLine(w) {
+  if (!w.end) return badgeHTML(w);
+  return `${badgeHTML(w)} <span>${w.status === 'expired' ? 'ended' : 'ends'} ${esc(fmtDate(w.end))} (${esc(daysText(w.daysLeft))})</span>`;
+}
+
+/* ---- Pure totals ---- */
+const round2 = n => Math.round(n * 100) / 100;
+const totalValue = items => round2(items.reduce((s, i) => s + (Number(i.price) || 0), 0));
+
+/** Per-room count, total and percentage of the overall total. */
+function roomBreakdown(items, rooms) {
+  const all = totalValue(items);
+  return rooms.map(room => {
+    const its = items.filter(i => i.room === room);
+    const total = totalValue(its);
+    return { room, count: its.length, total, pct: all > 0 ? total / all * 100 : 0 };
+  });
+}
+
+/** Items expiring within SOON_DAYS, soonest first. */
+function expiringItems(items, today) {
+  return items.map(it => ({ it, w: warrantyInfo(it, today) }))
+    .filter(x => x.w.status === 'soon')
+    .sort((a, b) => a.w.daysLeft - b.w.daysLeft);
+}
+
+/** Case-insensitive match over name, serial, room and notes. */
+function searchItems(items, q) {
+  const needle = q.trim().toLowerCase();
+  if (!needle) return [];
+  return items.filter(i => [i.name, i.serial, i.room, i.notes].some(f => String(f || '').toLowerCase().includes(needle)));
+}
+
+/** Validate raw form values; returns {field: message}. */
+function validateItem(v, rooms) {
+  const e = {};
+  if (!v.name) e.name = 'Enter a name.';
+  if (!v.room || !rooms.includes(v.room)) e.room = 'Choose a room.';
+  if (!parseISO(v.purchaseDate)) e.purchaseDate = 'Enter a valid purchase date.';
+  if (v.price === '') e.price = 'Enter a price.';
+  else if (!isFinite(Number(v.price)) || Number(v.price) < 0 || Number(v.price) > 1e9) e.price = 'Enter a valid price (0 or more).';
+  if (v.warrantyMonths !== '' && !/^\d{1,4}$/.test(v.warrantyMonths)) e.warrantyMonths = 'Enter whole months (0 or more), or leave blank.';
+  return e;
+}
+
+/* =====================================================================
+   4. STORAGE  (metadata -> localStorage, images -> IndexedDB)
+   ===================================================================== */
+function reportStorageError(e) {
+  const quota = e && (e.name === 'QuotaExceededError' || e.code === 22 || e.code === 1014 || /quota/i.test(e.message || ''));
+  const box = $('storageAlert');
+  box.textContent = quota
+    ? 'Browser storage is full, so your latest change may not be saved. Please use "Backup (JSON)" now to export your data, then remove some receipt photos or old items.'
+    : 'Could not save to browser storage (' + (e && e.message ? e.message : 'unknown error') + '). Use "Backup (JSON)" to keep a copy of your data.';
+  box.hidden = false;
+}
+const clearStorageError = () => { $('storageAlert').hidden = true; };
+
+function saveMeta() {
+  try {
+    localStorage.setItem(LS_KEY, JSON.stringify({
+      v: 1, items: state.items, rooms: state.rooms, collapsed: [...state.collapsed], seeded: state.seeded
+    }));
+    clearStorageError();
+    return true;
+  } catch (e) { reportStorageError(e); return false; }
+}
+
+function loadMeta() {
+  try {
+    const raw = localStorage.getItem(LS_KEY);
+    if (!raw) return;
+    const d = JSON.parse(raw);
+    state.items = (d.items || []).map(sanitizeItem).filter(Boolean);
+    state.rooms = Array.isArray(d.rooms) ? d.rooms.map(String) : [];
+    state.collapsed = new Set(d.collapsed || []);
+    state.seeded = !!d.seeded;
+  } catch (e) { toast('Saved data could not be read and was ignored.'); }
+}
+
+/* -- IndexedDB wrapper -- */
+let dbPromise = null;
+function openDB() {
+  if (dbPromise) return dbPromise;
+  dbPromise = new Promise((res, rej) => {
+    if (!window.indexedDB) return rej(new Error('IndexedDB unavailable'));
+    const r = indexedDB.open(DB_NAME, 1);
+    r.onupgradeneeded = () => r.result.createObjectStore(STORE);
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+  return dbPromise;
+}
+const idbWrite = fn => openDB().then(db => new Promise((res, rej) => {
+  const tx = db.transaction(STORE, 'readwrite');
+  fn(tx.objectStore(STORE));
+  tx.oncomplete = () => res();
+  tx.onerror = tx.onabort = () => rej(tx.error);
+}));
+const idbReadAll = () => openDB().then(db => new Promise((res, rej) => {
+  const tx = db.transaction(STORE, 'readonly'), s = tx.objectStore(STORE);
+  const keys = s.getAllKeys(), vals = s.getAll();
+  tx.oncomplete = () => res(keys.result.map((k, i) => [k, vals.result[i]]));
+  tx.onerror = () => rej(tx.error);
+}));
+
+async function loadImages() {
+  let pairs = [];
+  if (state.idbOk) pairs = await idbReadAll();
+  else for (let i = 0; i < localStorage.length; i++) {           // fallback store
+    const k = localStorage.key(i);
+    if (k.startsWith(IMG_PREFIX)) pairs.push([k.slice(IMG_PREFIX.length), localStorage.getItem(k)]);
+  }
+  state.images = new Map(pairs.filter(([, v]) => isImgData(v)));
+}
+
+/** Save (or delete, when data is falsy) one receipt image. */
+async function persistImage(id, data) {
+  try {
+    if (state.idbOk) await idbWrite(s => data ? s.put(data, id) : s.delete(id));
+    else if (data) localStorage.setItem(IMG_PREFIX + id, data);
+    else localStorage.removeItem(IMG_PREFIX + id);
+    return true;
+  } catch (e) { reportStorageError(e); return false; }
+}
+async function clearAllImages() {
+  try {
+    if (state.idbOk) await idbWrite(s => s.clear());
+    else Object.keys(localStorage).filter(k => k.startsWith(IMG_PREFIX)).forEach(k => localStorage.removeItem(k));
+  } catch (e) { reportStorageError(e); }
+}
+
+/* -- Sanitising any item-shaped object (storage, backups) -- */
+function sanitizeItem(r) {
+  if (!r || typeof r !== 'object') return null;
+  const name = String(r.name == null ? '' : r.name).trim().slice(0, 200);
+  const room = String(r.room == null ? '' : r.room).trim().slice(0, 100);
+  const price = Number(r.price);
+  if (!name || !room || !parseISO(r.purchaseDate) || !isFinite(price) || price < 0) return null;
+  return {
+    id: safeId(r.id), name, room, purchaseDate: r.purchaseDate, price: round2(price),
+    serial: String(r.serial == null ? '' : r.serial).trim().slice(0, 100),
+    warrantyMonths: Math.min(1200, Math.max(0, Math.floor(Number(r.warrantyMonths) || 0))),
+    notes: String(r.notes == null ? '' : r.notes).slice(0, 2000),
+    sample: !!r.sample
+  };
+}
+
+/** Make sure every room used by an item is present in the room list. */
+function syncRooms() {
+  state.items.forEach(i => { if (!state.rooms.includes(i.room)) state.rooms.push(i.room); });
+  if (!state.rooms.length) state.rooms = DEFAULT_ROOMS.slice();
+}
+
+/* =====================================================================
+   5. SAMPLE DATA
+   ===================================================================== */
+/** Draw a fake receipt so the sample thumbnails/lightbox have something to show. */
+function sampleReceipt(store, item) {
+  const c = document.createElement('canvas'); c.width = 320; c.height = 440;
+  const x = c.getContext('2d');
+  x.fillStyle = '#fff'; x.fillRect(0, 0, 320, 440);
+  x.fillStyle = '#222'; x.font = 'bold 22px monospace'; x.fillText(store, 20, 44);
+  x.font = '15px monospace';
+  [item.purchaseDate, '--------------------------', item.name.slice(0, 26), '',
+    'TOTAL  ' + money(item.price), '', 'Thank you!'].forEach((t, i) => x.fillText(t, 20, 90 + i * 26));
+  return c.toDataURL('image/jpeg', 0.8);
+}
+
+function buildSampleItems(today) {
+  const mk = (name, room, price, months, purchase, serial, notes) => ({
+    id: newId(), name, room, price, warrantyMonths: months, purchaseDate: toISO(purchase),
+    serial, notes, sample: true
+  });
+  // "ends in N days" => purchase = (today - months) + N days
+  const endsIn = (months, days) => addDays(addMonths(today, -months), days);
+  return [
+    mk('French-Door Refrigerator', 'Kitchen', 1899, 24, endsIn(24, 20), 'RF-48213-KX', 'Delivered with extended water filter.'),
+    mk('Espresso Machine', 'Kitchen', 649.99, 12, addMonths(today, -18), 'ESP-77120', 'Warranty lapsed; descale every 3 months.'),
+    mk('65" OLED Television', 'Living Room', 1499, 36, addMonths(today, -8), 'TV65-9X3301', 'Wall-mounted.'),
+    mk('Leather Sofa', 'Living Room', 1250, 0, addMonths(today, -30), '', 'No manufacturer warranty.'),
+    mk('Queen Mattress', 'Bedroom', 1100, 120, addMonths(today, -24), 'MT-Q-558210', '10-year warranty.'),
+    mk('Cordless Drill Set', 'Garage', 229, 36, addMonths(today, -14), 'DR-20V-44821', ''),
+    mk('Laptop 15"', 'Office', 1799, 36, endsIn(36, 45), 'LPT-C02Z9981', 'Insured separately for travel.'),
+    mk('Smart Bathroom Scale', 'Bathroom', 89, 12, endsIn(12, 5), 'SC-0099127', '')
+  ];
+}
+
+function seedIfFirstRun() {
+  if (state.seeded || state.items.length) return;
+  const today = startOfToday();
+  state.items = buildSampleItems(today);
+  const stores = ['Appliance World', 'Cafe Gear', 'ElectroMart'];
+  state.items.slice(0, 3).forEach((it, i) => state.images.set(it.id, sampleReceipt(stores[i], it)));
+  state.seeded = true;
+  syncRooms();
+  saveMeta();
+  state.items.slice(0, 3).forEach(it => persistImage(it.id, state.images.get(it.id)));
+}
+
+/* =====================================================================
+   6. RENDERING
+   ===================================================================== */
+function toast(msg) {
+  const t = $('toast'); t.textContent = msg; t.hidden = false;
+  clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, 4500);
+}
+
+function thumbHTML(it, cls) {
+  const img = state.images.get(it.id);
+  if (!img) return `<div class="thumb none ${cls || ''}" aria-hidden="true">No receipt</div>`;
+  return `<button type="button" class="thumb ${cls || ''}" data-action="lightbox" data-id="${esc(it.id)}" aria-label="View receipt for ${esc(it.name)}"><img src="${esc(img)}" alt=""></button>`;
+}
+
+function renderAlerts(today) {
+  const list = expiringItems(state.items, today);
+  if (!list.length) {
+    $('alerts').innerHTML = `<p class="banner-ok">✓ No warranties expire in the next ${SOON_DAYS} days.</p>`;
+    return;
+  }
+  const lis = list.map(({ it, w }) => `<li><button type="button" class="link" data-action="jump" data-id="${esc(it.id)}">${esc(it.name)}</button> — ${esc(it.room)}, ends ${esc(fmtDate(w.end))} · <strong>${esc(daysText(w.daysLeft))}</strong></li>`).join('');
+  $('alerts').innerHTML = `<div class="banner"><h2>⚠ ${list.length} warrant${list.length === 1 ? 'y' : 'ies'} expiring within ${SOON_DAYS} days</h2><ul>${lis}</ul></div>`;
+}
+
+function renderSummary(today) {
+  const total = totalValue(state.items);
+  const soon = expiringItems(state.items, today).length;
+  const rows = roomBreakdown(state.items, state.rooms).filter(r => r.count > 0).map(r =>
+    `<li class="brow"><span>${esc(r.room)}</span><div class="bar" aria-hidden="true"><span style="width:${r.pct.toFixed(1)}%"></span></div><span class="amt">${esc(money(r.total))} · ${r.pct.toFixed(1)}%</span></li>`).join('');
+  $('summary').innerHTML = `
+    <div class="stats">
+      <div class="stat"><div class="lbl">Total value</div><div class="val">${esc(money(total))}</div></div>
+      <div class="stat"><div class="lbl">Items</div><div class="val">${state.items.length}</div></div>
+      <div class="stat"><div class="lbl">Warranties expiring soon</div><div class="val">${soon}</div></div>
+    </div>
+    <div class="breakdown"><h2>Value by room</h2><ul style="list-style:none;margin:0;padding:0">${rows || '<li class="empty-room">No items yet.</li>'}</ul></div>`;
+}
+
+function cardHTML(it, today) {
+  const w = warrantyInfo(it, today);
+  return `<article class="card" id="item-${esc(it.id)}" tabindex="-1" aria-label="${esc(it.name)}">
+    ${thumbHTML(it)}
+    <div class="card-body">
+      <h4>${esc(it.name)}</h4>
+      <div class="price">${esc(money(it.price))}</div>
+      <dl class="meta">
+        <div><dt>Purchased:</dt> <dd>${esc(fmtDate(parseISO(it.purchaseDate)))}</dd></div>
+        ${it.serial ? `<div><dt>Serial:</dt> <dd>${esc(it.serial)}</dd></div>` : ''}
+        ${it.notes ? `<div><dt>Notes:</dt> <dd>${esc(it.notes)}</dd></div>` : ''}
+      </dl>
+      <div>${warrantyLine(w)}</div>
+      <div class="actions">
+        <button type="button" class="btn small" data-action="edit" data-id="${esc(it.id)}" aria-label="Edit ${esc(it.name)}">Edit</button>
+        <button type="button" class="btn small" data-action="delete" data-id="${esc(it.id)}" aria-label="Delete ${esc(it.name)}">Delete</button>
+      </div>
+    </div></article>`;
+}
+
+function renderRooms(today) {
+  $('rooms').innerHTML = roomBreakdown(state.items, state.rooms).map((r, idx) => {
+    const open = !state.collapsed.has(r.room);
+    const cards = state.items.filter(i => i.room === r.room).map(i => cardHTML(i, today)).join('');
+    return `<section class="room">
+      <h3><button type="button" class="room-toggle" data-action="toggle-room" data-room="${esc(r.room)}" aria-expanded="${open}" aria-controls="room-panel-${idx}">
+        <span class="chev" aria-hidden="true">▶</span><span>${esc(r.room)}</span>
+        <span class="meta">${r.count} item${r.count === 1 ? '' : 's'} · ${esc(money(r.total))}</span></button></h3>
+      <div id="room-panel-${idx}" class="cards" ${open ? '' : 'hidden'}>${cards || '<p class="empty-room">No items in this room yet.</p>'}</div>
+    </section>`;
+  }).join('');
+}
+
+/* Field list shared by the search detail view */
+function detailHTML(it, today) {
+  const w = warrantyInfo(it, today), img = state.images.get(it.id);
+  const row = (k, v) => `<div><dt>${k}:</dt> <dd>${esc(v)}</dd></div>`;
+  return `<div class="detail">
+    ${img ? `<button type="button" class="thumb" style="width:auto;height:auto;border:0" data-action="lightbox" data-id="${esc(it.id)}" aria-label="Open full-size receipt"><img class="full" src="${esc(img)}" alt="Receipt for ${esc(it.name)}"></button>` : '<p class="empty-room">No receipt photo.</p>'}
+    <dl class="meta" style="font-size:.95rem">
+      ${row('Name', it.name)}${row('Room', it.room)}${row('Purchase date', fmtDate(parseISO(it.purchaseDate)))}${row('Price', money(it.price))}
+      ${row('Serial number', it.serial || '—')}${row('Warranty', it.warrantyMonths > 0 ? it.warrantyMonths + ' months' : 'None')}
+      ${row('Notes', it.notes || '—')}
+    </dl>
+    <p>${warrantyLine(w)}</p>
+    <div class="actions" style="display:flex;gap:8px">
+      <button type="button" class="btn small" data-action="edit" data-id="${esc(it.id)}">Edit</button>
+      <button type="button" class="btn small" data-action="jump" data-id="${esc(it.id)}">Show in list</button>
+    </div></div>`;
+}
+
+function renderSearch(today) {
+  const panel = $('searchPanel'), count = $('searchCount');
+  const q = state.query.trim();
+  if (!q) { panel.hidden = true; panel.innerHTML = ''; count.textContent = ''; return; }
+  const res = searchItems(state.items, q);
+  count.textContent = res.length ? `${res.length} result${res.length === 1 ? '' : 's'} for “${q}”` : `No matches for “${q}”`;
+  panel.hidden = false;
+  if (!res.length) { panel.innerHTML = `<div class="no-match"><strong>No matches</strong><br>Try a different name, serial number, room or note.</div>`; return; }
+  panel.innerHTML = '<ul class="results">' + res.map(it => {
+    const w = warrantyInfo(it, today), open = state.openResult === it.id;
+    return `<li><button type="button" class="result" data-action="open-result" data-id="${esc(it.id)}" aria-expanded="${open}">
+      ${state.images.has(it.id) ? `<span class="thumb" style="width:48px;height:48px"><img src="${esc(state.images.get(it.id))}" alt="Receipt thumbnail"></span>` : '<span class="thumb none" style="width:48px;height:48px" aria-hidden="true">–</span>'}
+      <span class="info"><span class="nm">${esc(it.name)}</span><br>
+      <span class="sub">${esc(it.room)} · ${esc(money(it.price))} · ${badgeHTML(w)}${w.end ? ' ' + esc(fmtDate(w.end)) : ''}</span></span></button>
+      ${open ? detailHTML(it, today) : ''}</li>`;
+  }).join('') + '</ul>';
+}
+
+function render() {
+  const today = startOfToday();
+  renderAlerts(today); renderSummary(today); renderRooms(today); renderSearch(today);
+  $('clearSampleBtn').hidden = !state.items.some(i => i.sample);
+}
+
+/* =====================================================================
+   7. MODALS
+   ===================================================================== */
+let modalEl = null, lastFocus = null, pendingConfirm = null;
+const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]):not([type=hidden]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
+
+function openModal(html, cls) {
+  if (!modalEl) lastFocus = document.activeElement;
+  if (pendingConfirm) { const p = pendingConfirm; pendingConfirm = null; p(false); }
+  $('modalRoot').innerHTML = `<div class="overlay" data-action="overlay"><div class="modal ${cls || ''}" role="dialog" aria-modal="true" aria-labelledby="modalTitle">${html}</div></div>`;
+  modalEl = $('modalRoot').querySelector('.modal');
+  $('app').inert = true;
+  document.body.classList.add('modal-open');
+  const first = modalEl.querySelector('[data-autofocus]') || modalEl.querySelector(FOCUSABLE);
+  if (first) first.focus();
+}
+
+function closeModal() {
+  if (!modalEl) return;
+  if (pendingConfirm) { const p = pendingConfirm; pendingConfirm = null; p(false); }
+  $('modalRoot').innerHTML = '';
+  modalEl = null;
+  $('app').inert = false;
+  document.body.classList.remove('modal-open');
+  if (lastFocus && document.contains(lastFocus)) lastFocus.focus();
+  lastFocus = null;
+}
+
+/** Promise-based confirm dialog (focus starts on the safe "Cancel" button). */
+function confirmDialog(title, message, okLabel, danger) {
+  return new Promise(resolve => {
+    openModal(`<h2 id="modalTitle">${esc(title)}</h2><p>${esc(message)}</p>
+      <div class="modal-actions">
+        <button type="button" class="btn" data-action="confirm-no" data-autofocus>Cancel</button>
+        <button type="button" class="btn ${danger ? 'danger' : 'primary'}" data-action="confirm-yes">${esc(okLabel)}</button>
+      </div>`);
+    pendingConfirm = resolve;
+  });
+}
+function resolveConfirm(v) { const p = pendingConfirm; pendingConfirm = null; closeModal(); if (p) p(v); }
+
+/* ---- Item form ---- */
+let form = null; // {editId, image, changed}
+
+const field = (id, label, control, hint) => `<div class="field"><label for="${id}">${label}</label>${control}${hint ? `<p class="hint" id="${id}-hint">${hint}</p>` : ''}<p class="err" id="${id}-err" hidden></p></div>`;
+
+function openItemForm(id) {
+  const it = id ? state.items.find(i => i.id === id) : null;
+  form = { editId: it ? it.id : null, image: it ? (state.images.get(it.id) || null) : null, changed: false };
+  const v = it || { name: '', room: state.rooms[0], purchaseDate: toISO(startOfToday()), price: '', serial: '', warrantyMonths: '', notes: '' };
+  const d = id => `aria-describedby="${id}-err"`;
+  openModal(`<h2 id="modalTitle">${it ? 'Edit item' : 'Add item'}</h2>
+    <form id="itemForm" novalidate>
+      ${field('f-name', 'Name *', `<input id="f-name" type="text" required maxlength="200" value="${esc(v.name)}" ${d('f-name')} data-autofocus>`)}
+      <div class="row2">
+        ${field('f-room', 'Room *', `<select id="f-room" required ${d('f-room')}>${state.rooms.map(r => `<option ${r === v.room ? 'selected' : ''}>${esc(r)}</option>`).join('')}</select>`)}
+        ${field('f-date', 'Purchase date *', `<input id="f-date" type="date" required value="${esc(v.purchaseDate)}" ${d('f-date')}>`)}
+      </div>
+      <div class="row2">
+        ${field('f-price', 'Price (USD) *', `<input id="f-price" type="number" inputmode="decimal" step="0.01" min="0" required value="${esc(v.price)}" ${d('f-price')}>`)}
+        ${field('f-months', 'Warranty (months)', `<input id="f-months" type="number" inputmode="numeric" step="1" min="0" value="${v.warrantyMonths ? esc(v.warrantyMonths) : ''}" aria-describedby="f-months-hint f-months-err">`, '0 or blank = no warranty')}
+      </div>
+      ${field('f-serial', 'Serial number', `<input id="f-serial" type="text" maxlength="100" value="${esc(v.serial)}">`)}
+      <div class="field"><label for="f-receipt">Receipt photo</label>
+        <input id="f-receipt" type="file" accept="image/*" aria-describedby="f-receipt-hint">
+        <p class="hint" id="f-receipt-hint">Resized to max 1200px and saved in your browser.</p>
+        <p class="err" id="f-receipt-err" hidden></p>
+        <div id="receiptPreview" class="preview"></div></div>
+      ${field('f-notes', 'Notes', `<textarea id="f-notes" rows="3" maxlength="2000">${esc(v.notes)}</textarea>`)}
+      <div class="modal-actions">
+        <button type="button" class="btn" data-action="close-modal">Cancel</button>
+        <button type="submit" class="btn primary">${it ? 'Save changes' : 'Add item'}</button>
+      </div>
+    </form>`);
+  updateReceiptPreview();
+}
+
+function updateReceiptPreview() {
+  const box = $('receiptPreview'); if (!box) return;
+  box.innerHTML = form.image
+    ? `<img src="${esc(form.image)}" alt="Receipt preview"><button type="button" class="btn small" data-action="remove-photo">Remove photo</button>` : '';
+}
+
+/** Downscale to max 1200px on the longest side, re-encode as JPEG @ 0.8. */
+function downscaleImage(file, max = 1200, quality = 0.8) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      const s = Math.min(1, max / Math.max(img.width, img.height));
+      const w = Math.max(1, Math.round(img.width * s)), h = Math.max(1, Math.round(img.height * s));
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      const x = c.getContext('2d');
+      x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); // flatten transparency (PNG) onto white
+      x.drawImage(img, 0, 0, w, h);
+      URL.revokeObjectURL(url);
+      resolve(c.toDataURL('image/jpeg', quality));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('unreadable')); };
+    img.src = url;
+  });
+}
+
+async function onReceiptChosen(input) {
+  const file = input.files && input.files[0], err = $('f-receipt-err');
+  err.hidden = true;
+  if (!file) return;
+  if (!/^image\//.test(file.type)) { err.textContent = 'Please choose an image file.'; err.hidden = false; input.value = ''; return; }
+  try { form.image = await downscaleImage(file); form.changed = true; updateReceiptPreview(); }
+  catch (e) { err.textContent = 'That image could not be read (try a JPEG or PNG).'; err.hidden = false; input.value = ''; }
+}
+
+function showFormErrors(errors) {
+  const map = { name: 'f-name', room: 'f-room', purchaseDate: 'f-date', price: 'f-price', warrantyMonths: 'f-months' };
+  let first = null;
+  Object.keys(map).forEach(k => {
+    const input = $(map[k]), msg = $(map[k] + '-err');
+    if (errors[k]) { msg.textContent = errors[k]; msg.hidden = false; input.setAttribute('aria-invalid', 'true'); first = first || input; }
+    else { msg.hidden = true; input.removeAttribute('aria-invalid'); }
+  });
+  if (first) first.focus();
+}
+
+async function submitItemForm() {
+  const vals = {
+    name: $('f-name').value.trim(), room: $('f-room').value, purchaseDate: $('f-date').value,
+    price: $('f-price').value.trim(), warrantyMonths: $('f-months').value.trim(),
+    serial: $('f-serial').value.trim(), notes: $('f-notes').value.trim()
+  };
+  const errors = validateItem(vals, state.rooms);
+  showFormErrors(errors);
+  if (Object.keys(errors).length) return;
+
+  const existing = form.editId && state.items.find(i => i.id === form.editId);
+  const item = {
+    id: existing ? existing.id : newId(), name: vals.name, room: vals.room, purchaseDate: vals.purchaseDate,
+    price: round2(Number(vals.price)), serial: vals.serial, notes: vals.notes,
+    warrantyMonths: vals.warrantyMonths === '' ? 0 : parseInt(vals.warrantyMonths, 10),
+    sample: false // anything the user saves is theirs, not sample data
+  };
+  if (existing) state.items[state.items.indexOf(existing)] = item; else state.items.push(item);
+  state.collapsed.delete(item.room);
+  const changed = form.changed, image = form.image;
+  if (changed) { if (image) state.images.set(item.id, image); else state.images.delete(item.id); }
+  saveMeta();
+  if (changed) await persistImage(item.id, image);
+  closeModal(); render();
+  toast(existing ? 'Item updated.' : 'Item added.');
+  flashItem(item.id);
+}
+
+async function deleteItem(id) {
+  const it = state.items.find(i => i.id === id); if (!it) return;
+  if (!await confirmDialog('Delete item?', `“${it.name}” will be permanently deleted, including its receipt photo. This cannot be undone.`, 'Delete', true)) return;
+  state.items = state.items.filter(i => i.id !== id);
+  state.images.delete(id);
+  state.openResult = null;
+  saveMeta(); await persistImage(id, null);
+  render(); toast('Item deleted.');
+}
+
+/* ---- Room manager ---- */
+function openRoomsModal(focusSel) {
+  openModal(`<h2 id="modalTitle">Manage rooms</h2>
+    <p class="hint" style="margin-top:-8px;color:var(--muted)">Renaming a room also moves its items.</p>
+    <div id="roomRows">${state.rooms.map((r, i) => `<div class="room-row">
+      <input type="text" id="rn-${i}" value="${esc(r)}" maxlength="100" aria-label="Room name ${i + 1}">
+      <button type="button" class="btn small" data-action="rename-room" data-index="${i}">Rename</button></div>`).join('')}</div>
+    <h3 style="font-size:1rem;margin:14px 0 6px">Add a room</h3>
+    <div class="room-row"><input type="text" id="new-room" maxlength="100" aria-label="New room name" placeholder="e.g. Basement">
+      <button type="button" class="btn small primary" data-action="add-room">Add</button></div>
+    <p id="roomErr" class="err" role="alert" style="color:var(--danger);font-weight:600" hidden></p>
+    <div class="modal-actions"><button type="button" class="btn" data-action="close-modal">Done</button></div>`);
+  if (focusSel) { const el = document.querySelector(focusSel); if (el) el.focus(); }
+}
+function roomError(msg) { const e = $('roomErr'); e.textContent = msg; e.hidden = false; }
+const roomTaken = (name, exceptIdx) => state.rooms.some((r, i) => i !== exceptIdx && r.toLowerCase() === name.toLowerCase());
+
+function addRoom() {
+  const name = $('new-room').value.trim();
+  if (!name) return roomError('Enter a room name.');
+  if (roomTaken(name, -1)) return roomError('That room already exists.');
+  state.rooms.push(name); saveMeta(); render(); openRoomsModal('#new-room');
+}
+function renameRoom(i) {
+  const name = $('rn-' + i).value.trim(), old = state.rooms[i];
+  if (!name) return roomError('Room name cannot be empty.');
+  if (roomTaken(name, i)) return roomError('Another room already has that name.');
+  state.items.forEach(it => { if (it.room === old) it.room = name; });
+  if (state.collapsed.delete(old)) state.collapsed.add(name);
+  state.rooms[i] = name; saveMeta(); render(); openRoomsModal('#rn-' + i);
+}
+
+/* ---- Lightbox ---- */
+function openLightbox(id) {
+  const it = state.items.find(i => i.id === id), img = state.images.get(id);
+  if (!it || !img) return;
+  openModal(`<h2 id="modalTitle">Receipt: ${esc(it.name)}</h2><img src="${esc(img)}" alt="Full-size receipt for ${esc(it.name)}">
+    <div class="modal-actions" style="justify-content:center"><button type="button" class="btn" data-action="close-modal" data-autofocus>Close</button></div>`, 'lightbox');
+}
+
+/* =====================================================================
+   8. EXPORT / PRINT / BACKUP
+   ===================================================================== */
+function download(name, mime, text) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type: mime }));
+  a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+/** CSV cell: quote when needed, and neutralise spreadsheet formula injection (=, +, -, @). */
+function csvCell(v) {
+  let s = String(v == null ? '' : v);
+  if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+  return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+function exportCSV() {
+  const today = startOfToday();
+  const head = ['Name', 'Room', 'Purchase Date', 'Price', 'Serial Number', 'Warranty Months', 'Warranty End', 'Warranty Status', 'Notes'];
+  const rows = state.items.map(it => {
+    const w = warrantyInfo(it, today);
+    return [it.name, it.room, it.purchaseDate, it.price.toFixed(2), it.serial, it.warrantyMonths || 0, w.end ? toISO(w.end) : '', w.label, it.notes];
+  });
+  const csv = [head, ...rows].map(r => r.map(csvCell).join(',')).join('\r\n');
+  download('home-inventory-' + toISO(today) + '.csv', 'text/csv;charset=utf-8', '﻿' + csv);
+  toast('CSV exported (images are not included).');
+}
+
+function renderPrintView() {
+  const today = startOfToday();
+  const sections = roomBreakdown(state.items, state.rooms).filter(r => r.count).map(r => `
+    <h2><span>${esc(r.room)} (${r.count})</span><span>${esc(money(r.total))}</span></h2>
+    ${state.items.filter(i => i.room === r.room).map(it => {
+      const w = warrantyInfo(it, today), img = state.images.get(it.id);
+      return `<div class="p-item">${img ? `<img src="${esc(img)}" alt="">` : ''}<div>
+        <strong>${esc(it.name)}</strong> — ${esc(money(it.price))}
+        <dl><dt>Purchased:</dt><dd>${esc(fmtDate(parseISO(it.purchaseDate)))}</dd>
+        ${it.serial ? `<dt>Serial:</dt><dd>${esc(it.serial)}</dd>` : ''}
+        <dt>Warranty:</dt><dd>${esc(w.label)}${w.end ? ' (ends ' + esc(fmtDate(w.end)) + ')' : ''}</dd></dl>
+        ${it.notes ? `<dl><dt>Notes:</dt><dd>${esc(it.notes)}</dd></dl>` : ''}</div></div>`;
+    }).join('')}`).join('');
+  $('printView').innerHTML = `<h1>Home Inventory — Claim Report</h1>
+    <p>Generated ${esc(fmtDate(today))} · ${state.items.length} items</p>${sections}
+    <p class="p-total">Total value: ${esc(money(totalValue(state.items)))}</p>`;
+}
+function printReport() { renderPrintView(); window.print(); }
+
+function exportJSON() {
+  const data = {
+    app: 'home-inventory', version: 1, exportedAt: new Date().toISOString(), rooms: state.rooms,
+    items: state.items.map(it => ({ ...it, receipt: state.images.get(it.id) || null }))
+  };
+  download('home-inventory-backup-' + toISO(startOfToday()) + '.json', 'application/json', JSON.stringify(data));
+  toast('Backup downloaded (includes receipt images).');
+}
+
+async function importJSON(file) {
+  let data;
+  try { data = JSON.parse(await file.text()); } catch (e) { return toast('That file is not valid JSON.'); }
+  if (!data || !Array.isArray(data.items)) return toast('That file does not look like a Home Inventory backup.');
+  const seen = new Set(), items = [], images = new Map();
+  data.items.forEach(raw => {
+    const it = sanitizeItem(raw); if (!it) return;
+    while (seen.has(it.id)) it.id = newId();
+    seen.add(it.id); items.push(it);
+    if (isImgData(raw.receipt)) images.set(it.id, raw.receipt);
+  });
+  const skipped = data.items.length - items.length;
+  const ok = await confirmDialog('Replace all data?', `Restore ${items.length} item${items.length === 1 ? '' : 's'} from this backup${skipped ? ` (${skipped} invalid skipped)` : ''}? This replaces everything currently in the app.`, 'Replace', true);
+  if (!ok) return;
+  state.items = items; state.images = images; state.seeded = true;
+  state.rooms = Array.isArray(data.rooms) ? [...new Set(data.rooms.map(r => String(r).trim()).filter(Boolean))] : [];
+  syncRooms(); state.openResult = null;
+  saveMeta(); await clearAllImages();
+  for (const [id, img] of images) await persistImage(id, img);
+  render(); toast('Backup restored.');
+}
+
+async function clearSample() {
+  const n = state.items.filter(i => i.sample).length;
+  if (!await confirmDialog('Clear sample data?', `Remove the ${n} sample item${n === 1 ? '' : 's'}? Items you added yourself are kept.`, 'Remove samples', true)) return;
+  const gone = state.items.filter(i => i.sample);
+  state.items = state.items.filter(i => !i.sample);
+  gone.forEach(i => state.images.delete(i.id));
+  saveMeta();
+  for (const i of gone) await persistImage(i.id, null);
+  render(); toast('Sample data cleared.');
+}
+
+/* =====================================================================
+   9. EVENT HANDLERS
+   ===================================================================== */
+function flashItem(id) {
+  const el = $('item-' + id); if (!el) return;
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
+  el.focus({ preventScroll: true });
+  el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 2200);
+}
+function jumpToItem(id) {
+  const it = state.items.find(i => i.id === id); if (!it) return;
+  if (state.collapsed.delete(it.room)) { saveMeta(); render(); }
+  flashItem(id);
+}
+function clearSearch() { state.query = ''; state.openResult = null; $('search').value = ''; renderSearch(startOfToday()); }
+
+const actions = {
+  'add': () => openItemForm(),
+  'edit': t => openItemForm(t.dataset.id),
+  'delete': t => deleteItem(t.dataset.id),
+  'rooms': () => openRoomsModal(),
+  'csv': exportCSV, 'print': printReport, 'export-json': exportJSON,
+  'import-json': () => $('importFile').click(),
+  'clear-sample': clearSample,
+  'toggle-room': t => { const r = t.dataset.room; state.collapsed.has(r) ? state.collapsed.delete(r) : state.collapsed.add(r); saveMeta(); render(); const b = [...document.querySelectorAll('.room-toggle')].find(x => x.dataset.room === r); if (b) b.focus(); },
+  'lightbox': t => openLightbox(t.dataset.id),
+  'jump': t => jumpToItem(t.dataset.id),
+  'open-result': t => { state.openResult = state.openResult === t.dataset.id ? null : t.dataset.id; renderSearch(startOfToday()); const b = document.querySelector(`.result[data-id="${t.dataset.id}"]`); if (b) b.focus(); },
+  'close-modal': closeModal,
+  'confirm-yes': () => resolveConfirm(true),
+  'confirm-no': () => resolveConfirm(false),
+  'remove-photo': () => { form.image = null; form.changed = true; $('f-receipt').value = ''; updateReceiptPreview(); },
+  'add-room': addRoom,
+  'rename-room': t => renameRoom(+t.dataset.index)
+};
+
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-action]');
+  if (!t) return;
+  if (t.dataset.action === 'overlay') { if (e.target === t) closeModal(); return; }
+  if (actions[t.dataset.action]) actions[t.dataset.action](t);
+});
+
+document.addEventListener('submit', e => {
+  if (e.target.id === 'itemForm') { e.preventDefault(); submitItemForm(); }
+});
+document.addEventListener('change', e => {
+  if (e.target.id === 'f-receipt') onReceiptChosen(e.target);
+  if (e.target.id === 'importFile') { const f = e.target.files[0]; e.target.value = ''; if (f) importJSON(f); }
+});
+document.addEventListener('keydown', e => {
+  // Enter inside the room manager adds/renames instead of doing nothing
+  if (e.key === 'Enter' && modalEl && e.target.matches('.room-row input')) {
+    e.preventDefault(); e.target.id === 'new-room' ? addRoom() : renameRoom(+e.target.id.slice(3));
+  }
+  if (e.key === 'Escape') {
+    if (modalEl) { e.preventDefault(); closeModal(); }
+    else if (state.query || e.target === $('search')) clearSearch();
+    return;
+  }
+  if (e.key === 'Tab' && modalEl) { // focus trap
+    const f = [...modalEl.querySelectorAll(FOCUSABLE)];
+    if (!f.length) return;
+    const first = f[0], last = f[f.length - 1];
+    if (e.shiftKey && (document.activeElement === first || !modalEl.contains(document.activeElement))) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && (document.activeElement === last || !modalEl.contains(document.activeElement))) { e.preventDefault(); first.focus(); }
+    return;
+  }
+  const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable;
+  if (e.key === '/' && !typing && !modalEl && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); $('search').focus(); }
+});
+
+// Debounced instant search (~100 ms)
+let searchTimer = null;
+$('search').addEventListener('input', e => {
+  clearTimeout(searchTimer);
+  const v = e.target.value;
+  searchTimer = setTimeout(() => { state.query = v; state.openResult = null; renderSearch(startOfToday()); }, 100);
+});
+
+window.addEventListener('beforeprint', renderPrintView); // covers Ctrl/Cmd+P too
+
+/* =====================================================================
+   10. SELF-TESTS (open index.html#test and check the console)
+   ===================================================================== */
+function runTests() {
+  const T = new Date(2026, 5, 15); // fixed "today": 15 Jun 2026
+  const mk = (purchase, months) => ({ purchaseDate: purchase, warrantyMonths: months });
+  const cases = [
+    ['no warranty (0)',         warrantyInfo(mk('2025-01-01', 0), T).status, 'none'],
+    ['no warranty (blank)',     warrantyInfo(mk('2025-01-01', ''), T).status, 'none'],
+    ['ends today',              warrantyInfo(mk('2025-06-15', 12), T).status + ':' + warrantyInfo(mk('2025-06-15', 12), T).daysLeft, 'soon:0'],
+    ['ended yesterday',         warrantyInfo(mk('2025-06-14', 12), T).status + ':' + warrantyInfo(mk('2025-06-14', 12), T).daysLeft, 'expired:-1'],
+    ['exactly 60 days',         warrantyInfo(mk('2025-08-14', 12), T).status + ':' + warrantyInfo(mk('2025-08-14', 12), T).daysLeft, 'soon:60'],
+    ['61 days',                 warrantyInfo(mk('2025-08-15', 12), T).status + ':' + warrantyInfo(mk('2025-08-15', 12), T).daysLeft, 'active:61'],
+    ['Jan 31 + 1 mo (2027)',    toISO(addMonths(new Date(2027, 0, 31), 1)), '2027-02-28'],
+    ['Jan 31 + 1 mo (leap)',    toISO(addMonths(new Date(2028, 0, 31), 1)), '2028-02-29'],
+    ['Dec 31 + 2 mo',           toISO(addMonths(new Date(2026, 11, 31), 2)), '2027-02-28'],
+    ['Mar 31 - 1 mo',           toISO(addMonths(new Date(2026, 2, 31), -1)), '2026-02-28'],
+    ['bad date rejected',       String(parseISO('2026-02-30')), 'null'],
+    ['total',                   totalValue([{ price: 0.1 }, { price: 0.2 }]), 0.3],
+    ['percent',                 roomBreakdown([{ room: 'A', price: 75 }, { room: 'B', price: 25 }], ['A', 'B']).map(r => r.pct).join(','), '75,25'],
+    ['percent empty',           roomBreakdown([], ['A'])[0].pct, 0],
+    ['search serial',           searchItems([{ name: 'x', serial: 'AB-12', room: 'r', notes: '' }], 'ab-1').length, 1]
+  ];
+  let bad = 0;
+  cases.forEach(([n, got, want]) => { const ok = got === want; if (!ok) bad++; console[ok ? 'log' : 'error'](`${ok ? 'PASS' : 'FAIL'}  ${n}  got=${got} want=${want}`); });
+  console.log(bad ? bad + ' test(s) FAILED' : 'All ' + cases.length + ' tests passed');
+  return { total: cases.length, failed: bad };
+}
+window.runTests = runTests;
+
+/* =====================================================================
+   11. STARTUP
+   ===================================================================== */
+async function init() {
+  loadMeta();
+  try { await openDB(); state.idbOk = true; } catch (e) { state.idbOk = false; }
+  try { await loadImages(); } catch (e) { reportStorageError(e); }
+  seedIfFirstRun();
+  syncRooms();
+  render();
+  if (location.hash === '#test') runTests();
+}
+init();
+</script>
+</body>
+</html>
