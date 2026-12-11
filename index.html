@@ -660,7 +660,7 @@ function openItemForm(id) {
         ${field('f-date', 'Purchase date *', `<input id="f-date" type="date" required value="${esc(v.purchaseDate)}" ${d('f-date')}>`)}
       </div>
       <div class="row2">
-        ${field('f-price', 'Price (USD) *', `<input id="f-price" type="number" inputmode="decimal" step="0.01" min="0" required value="${esc(v.price)}" ${d('f-price')}>`)}
+        ${field('f-price', 'Price (SGD) *', `<input id="f-price" type="number" inputmode="decimal" step="0.01" min="0" required value="${esc(v.price)}" ${d('f-price')}>`)}
         ${field('f-months', 'Warranty (months)', `<input id="f-months" type="number" inputmode="numeric" step="1" min="0" value="${v.warrantyMonths ? esc(v.warrantyMonths) : ''}" aria-describedby="f-months-hint f-months-err">`, '0 or blank = no warranty')}
       </div>
       ${field('f-serial', 'Serial number', `<input id="f-serial" type="text" maxlength="100" value="${esc(v.serial)}">`)}
